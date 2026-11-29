@@ -31,6 +31,11 @@ let
   explicit = build {
     src = ./fixtures/explicit;
     name = "bzip2-env";
+    nativeLibraries.bzip2 = {
+      owner = "bzip2";
+      library = "lib/libbz2.so";
+      headers."include/bzlib.h" = "bzip2";
+    };
   };
 
   # Checked-in source avoids reading a generated derivation during flake
@@ -443,4 +448,10 @@ in
     grep -q 'run `conda-purifier lock`' pip.log
     touch $out
   '';
+}
+// pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+  native-ffi = import ./native-ffi.nix {
+    inherit pkgs;
+    projection = explicit.projections.native;
+  };
 }

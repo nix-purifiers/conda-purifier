@@ -74,6 +74,8 @@
   # The environment file the lock was made from, when `src` does not hold
   # it. It replaces any copy in `src`.
   environmentYml ? null,
+  # Named installed shared libraries and the locked owners of their files.
+  nativeLibraries ? { },
   # The name of the environment in the store. The default is the `name` of
   # environment.yml, or conda-env.
   name ? null,
@@ -438,10 +440,24 @@ let
     name = "source";
     filter = path: type: path != "${toString src}/.conda-purifier";
   };
+  projections = lib.purifier.condaNativeProjections {
+    producer = environment;
+    inherit system runCommand python3;
+    targets = nativeLibraries;
+    lockedPackages = lib.listToAttrs (
+      map (entry: {
+        inherit (entry) name;
+        value = {
+          filename = baseNameOf entry.path;
+          sha256 = hex entry.hash;
+        };
+      }) locked.conda
+    );
+  };
 in
 {
   packages = programs // {
-    inherit environment;
+    environment = environment // lib.optionalAttrs (nativeLibraries != { }) { inherit projections; };
   };
 
   tests = runCommand "${envName}-tests" { } ''
@@ -468,3 +484,4 @@ in
     shellHook = activate;
   };
 }
+// lib.optionalAttrs (nativeLibraries != { }) { inherit projections; }
