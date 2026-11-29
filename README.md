@@ -162,6 +162,24 @@ these attributes:
 lockfiles into the shape every purifier shares: `{ purifier; entries; outputs; problems; }`.
 Each entry carries the Nix `systems` that need it.
 
+### Use an installed library from C, Python, or Java
+
+Select a shared library and optional headers from the locked environment.
+
+```nix
+nativeLibraries.bzip2 = {
+  owner = "bzip2";
+  library = "lib/libbz2.so";
+  headers."include/bzlib.h" = "bzip2";
+};
+```
+
+`projections.native`, `projections.python-ffi`, and `projections.java-ffi`
+refer to the original installed prefix. Their catalog names the shared
+libraries, include directories, and a receipt binding each file to its locked
+archive and installed Conda record. Supply the signatures required by the
+library's C ABI when using ctypes, CFFI, or Java FFM.
+
 ### One-off builds without a project Nix file
 
 For an ad hoc build, the builder can also be evaluated directly from the
